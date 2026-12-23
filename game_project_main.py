@@ -2,7 +2,7 @@ from charic.charic import * #별표를 넣으면 전부 가져온다는 뜻.
 #import 부분에서 클래스나 함수를 가져올 수 있음
 from log import log_record
 import pygame
-from monster import Monster
+from stage import MAP_WIDTH, make_platforms, make_monsters
 from effect import DamageText
 from sprite import PlayerImage, load
 from screens import login, choice
@@ -65,17 +65,17 @@ if __name__ == '__main__': #002 실행 구문
     facing = 1                              # 보는 방향 (1: 오른쪽, -1: 왼쪽)
     attack_rect = pygame.Rect(0, 0, 0, 0)   # 공격 범위
     attack_timer = 0                        # 공격 범위를 보여 줄 시간
-    monster = Monster(500, 440, 10000)      # x, y, 체력
     font = pygame.font.Font(None, 36)       # 글자 모양과 크기
     texts = []                              # 화면에 떠 있는 숫자들
     player = PlayerImage(type(charic).__name__)     # 고른 캐릭터의 그림
-    monster_image = load('monster', (60, 60))       # 몬스터 그림
     background = load('background', (800, 600))     # 배경 그림
+    background2 = pygame.transform.flip(background, True, False)   # 좌우로 뒤집은 배경
+    clear_image = pygame.font.Font(None, 90).render('STAGE CLEAR!', True, (255, 230, 80))
     on_ground = True                                # 땅이나 발판에 서 있는지
-    platforms = [                                   # 발판 (x, y, 너비, 높이)
-        pygame.Rect(180, 380, 180, 20),
-        pygame.Rect(420, 270, 180, 20),
-    ]
+    platforms = make_platforms()                    # 발판 목록
+    monsters = make_monsters()                      # 몬스터 목록
+    boss = monsters[-1]                             # 맨 마지막 몬스터가 보스
+    
 
     flag = True #003
     while flag:
@@ -93,7 +93,7 @@ if __name__ == '__main__': #002 실행 구문
         if keys[pygame.K_LEFT]:
             x -= speed
             facing = -1
-        x = max(0, min(x, 750))   # 창 밖으로 못 나가게 함
+        x = max(0, min(x, MAP_WIDTH - 50))   # 맵 밖으로 못 나가게 함
         if keys[pygame.K_DOWN] and on_ground and y < ground_y:   # 발판 위에서 아래 키
             y += 1                 # 발판보다 살짝 내려가서 통과함
         elif keys[pygame.K_UP] and on_ground:                    # 서 있을 때만 점프
@@ -126,27 +126,37 @@ if __name__ == '__main__': #002 실행 구문
                 attack_rect = pygame.Rect(x - 80, y, 130, 80)  # 왼쪽 공격 범위
             attack_timer = 10
 
-            if monster.hp > 0 and attack_rect.colliderect(monster.rect):
-                monster.hit(main_)
-                for i, damage in enumerate(main_):             # 때린 횟수만큼 숫자를 만듦
-                    texts.append(DamageText(str(damage), monster.rect.x, monster.rect.y - 45 - i * 25, i * 5))
-            else:
+            miss = True
+            for monster in monsters:
+                if attack_rect.colliderect(monster.rect):      # 닿은 몬스터는 모두 맞음
+                    miss = False
+                    monster.hit(main_)
+                    for i, damage in enumerate(main_):         # 때린 횟수만큼 숫자를 만듦
+                        texts.append(DamageText(str(damage), monster.rect.centerx - 30, monster.rect.y - 45 - i * 25, i * 5))
+            if miss:
                 texts.append(DamageText('MISS', x, y - 30, 0))
+            monsters = [monster for monster in monsters if monster.hp > 0]   # 쓰러진 몬스터는 목록에서 뺌
 
         # 3. 그리기
-        screen.blit(background, (0, 0))                              # 배경
+        camera = max(0, min(x - 375, MAP_WIDTH - 800))               # 화면의 왼쪽 끝 위치
+        start = -(camera % 1600)                                     # 배경을 이어 붙일 시작 위치
+        screen.blit(background, (start, 0))                          # 배경
+        screen.blit(background2, (start + 800, 0))                   # 뒤집은 배경
+        screen.blit(background, (start + 1600, 0))
         for platform in platforms:                                   # 발판
-            pygame.draw.rect(screen, (140, 95, 60), platform)
-            pygame.draw.rect(screen, (90, 160, 70), (platform.x, platform.y, platform.width, 8))
-        if monster.hp > 0:                                           # 살아 있을 때만 그림
-            screen.blit(monster_image, monster.rect)                 # 몬스터
-            monster.draw_hp(screen)                                  # 체력바
+            px = platform.x - camera
+            pygame.draw.rect(screen, (140, 95, 60), (px, platform.y, platform.width, 20))
+            pygame.draw.rect(screen, (90, 160, 70), (px, platform.y, platform.width, 8))
+        for monster in monsters:                                     # 살아 있는 몬스터
+            monster.draw(screen, camera)
         if attack_timer > 0:                                         # 공격 자세를 보여 줄 시간
             attack_timer -= 1
         walking = keys[pygame.K_RIGHT] or keys[pygame.K_LEFT]        # 걷는 중인지
-        player.draw(screen, x, y, facing, walking, attack_timer > 0) # 캐릭터
+        player.draw(screen, x - camera, y, facing, walking, attack_timer > 0) # 캐릭터
         for text in texts:                                           # 데미지 숫자
-            text.draw(screen, font)
+            text.draw(screen, font, camera)
+        if boss.hp == 0:                                             # 보스를 잡으면
+            screen.blit(clear_image, clear_image.get_rect(center=(400, 200)))
         texts = [text for text in texts if text.timer > 0]           # 시간이 끝난 숫자는 버림
         pygame.display.flip()                                        # 화면에 표시
 

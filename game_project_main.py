@@ -4,7 +4,7 @@ from log import log_record
 import pygame
 from stage import MAP_WIDTH, make_platforms, make_monsters
 from effect import DamageText
-from sprite import PlayerImage, load
+from sprite import PlayerImage, load, PLAYER_W, PLAYER_H
 from screens import login, choice
 
 
@@ -56,9 +56,9 @@ if __name__ == '__main__': #002 실행 구문
     charic = choice(screen, clock) #005                   # 속도 조절용 시계
 
     x = 100       # 캐릭터의 가로 위치
-    y = 420       # 캐릭터의 세로 위치
+    y = 500 - PLAYER_H       # 캐릭터의 세로 위치
     speed = 5     # 한 번에 움직이는 거리
-    ground_y = 420     # 땅에 서 있을 때의 y
+    ground_y = 500 - PLAYER_H     # 땅에 서 있을 때의 y
     vy = 0             # 세로 속도
     gravity = 1        # 중력
     jump_power = -18   # 점프하는 힘
@@ -93,22 +93,22 @@ if __name__ == '__main__': #002 실행 구문
         if keys[pygame.K_LEFT]:
             x -= speed
             facing = -1
-        x = max(0, min(x, MAP_WIDTH - 50))   # 맵 밖으로 못 나가게 함
+        x = max(0, min(x, MAP_WIDTH - PLAYER_W))   # 맵 밖으로 못 나가게 함
         if keys[pygame.K_DOWN] and on_ground and y < ground_y:   # 발판 위에서 아래 키
             y += 1                 # 발판보다 살짝 내려가서 통과함
         elif keys[pygame.K_UP] and on_ground:                    # 서 있을 때만 점프
             vy = jump_power
 
-        old_foot = y + 80          # 움직이기 전 발의 위치
+        old_foot = y + PLAYER_H    # 움직이기 전 발의 위치
         vy += gravity              # 중력이 속도를 아래로 당김
         y += vy                    # 속도만큼 위아래로 이동
-        foot = y + 80              # 움직인 후 발의 위치
+        foot = y + PLAYER_H        # 움직인 후 발의 위치
         on_ground = False
 
         for platform in platforms:
-            over = x + 50 > platform.left and x < platform.right      # 발판의 좌우 범위 안인지
+            over = x + PLAYER_W > platform.left and x < platform.right      # 발판의 좌우 범위 안인지
             if vy > 0 and over and old_foot <= platform.top <= foot:  # 내려오다가 발판을 밟음
-                y = platform.top - 80
+                y = platform.top - PLAYER_H
                 vy = 0
                 on_ground = True
 
@@ -121,9 +121,9 @@ if __name__ == '__main__': #002 실행 구문
         # 공격 판정
         if main_:                                              # 데미지가 있으면 = 공격했으면
             if facing == 1:
-                attack_rect = pygame.Rect(x, y, 130, 80)       # 오른쪽 공격 범위
+                attack_rect = pygame.Rect(x, y, PLAYER_W + 80, PLAYER_H)       # 오른쪽 공격 범위       # 오른쪽 공격 범위
             else:
-                attack_rect = pygame.Rect(x - 80, y, 130, 80)  # 왼쪽 공격 범위
+                attack_rect = pygame.Rect(x - 80, y, PLAYER_W + 80, PLAYER_H)  # 왼쪽 공격 범위
             attack_timer = 10
 
             miss = True
@@ -138,7 +138,7 @@ if __name__ == '__main__': #002 실행 구문
             monsters = [monster for monster in monsters if monster.hp > 0]   # 쓰러진 몬스터는 목록에서 뺌
 
         # 3. 그리기
-        camera = max(0, min(x - 375, MAP_WIDTH - 800))               # 화면의 왼쪽 끝 위치
+        camera = max(0, min(x + PLAYER_W // 2 - 400, MAP_WIDTH - 800))   # 화면의 왼쪽 끝 위치              # 화면의 왼쪽 끝 위치
         start = -(camera % 1600)                                     # 배경을 이어 붙일 시작 위치
         screen.blit(background, (start, 0))                          # 배경
         screen.blit(background2, (start + 800, 0))                   # 뒤집은 배경
@@ -152,7 +152,7 @@ if __name__ == '__main__': #002 실행 구문
         if attack_timer > 0:                                         # 공격 자세를 보여 줄 시간
             attack_timer -= 1
         walking = keys[pygame.K_RIGHT] or keys[pygame.K_LEFT]        # 걷는 중인지
-        player.draw(screen, x - camera, y, facing, walking, attack_timer > 0) # 캐릭터
+        player.draw(screen, x - camera, y, facing, walking, attack_timer > 0, not on_ground) # 캐릭터 attack_timer > 0) # 캐릭터
         for text in texts:                                           # 데미지 숫자
             text.draw(screen, font, camera)
         if boss.hp == 0:                                             # 보스를 잡으면

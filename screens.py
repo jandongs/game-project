@@ -80,7 +80,7 @@ def choice(screen, clock): #005
     big = pygame.font.Font(FONT, 48)
     small = pygame.font.Font(FONT, 28)
     characters = [('쿄', KusanagiKyo), ('이오리', YagamiIori), ('테리', TerryBogard)]
-    images = [load(f'{c.__name__}_idle', (100, 160)) for name, c in characters]
+    images = [load(f'{c.__name__}_idle', (160, 160)) for name, c in characters]
     now = 0                               # 고르고 있는 캐릭터 번호
 
     while True: #006
@@ -107,7 +107,7 @@ def choice(screen, clock): #005
             color = YELLOW if i == now else WHITE
             if i == now:
                 pygame.draw.rect(screen, YELLOW, (x - 75, 190, 150, 260), 3)
-            screen.blit(images[i], (x - 50, 210))
+            screen.blit(images[i], (x - 80, 210))
             draw_text(screen, small, characters[i][0], x, 415, color)
         draw_text(screen, small, '← → : 고르기    Enter: 선택', 400, 520, WHITE)
         pygame.display.flip()
